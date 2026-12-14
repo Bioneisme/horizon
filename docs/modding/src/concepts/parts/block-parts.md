@@ -4,6 +4,12 @@
 level, position, block state and `include_data`, true when a creative player picks with Ctrl. Return
 `None` to keep the game's item.
 
+To ask for that same stack from a server mod without giving it to the player or checking reach, call
+`PlayerRef::clone_item_stack(host, level, pos, include_data)`. It returns the block's own clone item
+unless a block part's `clone_item_stack` replaces it (run with that player as the acting player),
+without copying block-entity data onto the stack, and returns `None` for air, an unloaded position,
+a level other than the one in place, a stale or dead player, or a client.
+
 ## Light emission
 
 `BlockPart::light_emission` supplies positional light for blocks that declare
@@ -112,6 +118,15 @@ After the entity batch ticks, writes apply in request order if the block still m
 its original landed state. That guard runs once, so a first write can change the state
 without suppressing the next write. SetBlock notifies neighbors and clients; DestroyBlock
 preserves the requested resource-drop flag.
+
+## Swept entity reads
+
+In `BlockPart::entity_inside`, call `host.swept_entity()` to get the entity currently crossing
+the block. Its current and previous positions, velocity and fall distance come from its own
+movement tick, even while the level's entity row is borrowed. A part can distinguish living
+entities, the crouching pose and the separate sneak flag before deciding whether to queue an
+effect. Reading the snapshot grants no writes; use the existing event queues. The method
+returns `None` outside an `entity_inside` callback.
 
 ## Storage changes
 
