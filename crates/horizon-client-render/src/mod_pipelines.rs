@@ -1018,7 +1018,7 @@ fn pipeline_fragment(input: PipelineInput) -> vec4<f32> { return pipeline_textur
             );
         }
         many_reads.push_str("    return acc;\n}\n");
-        let err = compose_with(&many_reads, true).unwrap_err();
+        let err = compose_with(&many_reads, TEXTURED).unwrap_err();
         assert!(
             err.contains("texture reads")
                 && err.contains(&horizon_shader_api::check::MAX_TEXTURE_READS.to_string()),
