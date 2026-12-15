@@ -417,50 +417,6 @@ impl WorldGeometry {
         }
         Ok(())
     }
-    /// Queue a write of `bytes` from byte `offset` into buffer `buffer` of the mod pipeline in
-    /// `slot`, whose buffers have `sizes`, or refuse it whole: no such buffer, past its end, an
-    /// offset or length that isn't a multiple of 4, or more this view than the buffer holds.
-    pub fn write_pipeline_buffer(
-        &mut self,
-        slot: u32,
-        sizes: &[u32],
-        buffer: u32,
-        offset: u32,
-        bytes: &[u8],
-    ) -> Result<(), PipelineDrawError> {
-        let size = *sizes
-            .get(buffer as usize)
-            .ok_or(PipelineDrawError::BufferRange)?;
-        let length = u32::try_from(bytes.len()).map_err(|_| PipelineDrawError::BufferRange)?;
-        if !offset.is_multiple_of(4)
-            || !length.is_multiple_of(4)
-            || offset.checked_add(length).is_none_or(|end| end > size)
-        {
-            return Err(PipelineDrawError::BufferRange);
-        }
-        let written = self
-            .buffer_written
-            .get(&(slot, buffer))
-            .copied()
-            .unwrap_or(0);
-        // The view's bytes are addressed by u32: a write past that is refused as over budget.
-        let start = u32::try_from(self.buffer_bytes.len()).ok();
-        if written + length > size || start.and_then(|s| s.checked_add(length)).is_none() {
-            return Err(PipelineDrawError::CapacityExceeded);
-        }
-        if length > 0 {
-            let start = start.expect("checked above");
-            self.buffer_written.insert((slot, buffer), written + length);
-            self.buffer_bytes.extend_from_slice(bytes);
-            self.buffer_writes.push(PipelineBufferWrite {
-                slot,
-                buffer,
-                offset,
-                bytes: start..start + length,
-            });
-        }
-        Ok(())
-    }
     /// Borrow the existing renderer's batch, with no copying or frame allocation. The frame's
     /// builder names the pipeline set the queued slots belong to.
     pub fn batch(&self) -> Batch<'_> {
